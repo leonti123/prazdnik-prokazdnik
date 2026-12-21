@@ -115,7 +115,7 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="tel:"],a[hre
   <div class="sec-head">
    <h2>Примерьте шары на свою площадку</h2>
    <svg class="ribbon" viewBox="0 0 240 24" aria-hidden="true"><path d="M2 12 C 30 0, 50 24, 80 12 S 130 0, 160 12 S 210 24, 238 12"/></svg>
-   <p>Укажите размер помещения и время начала праздника, расставьте выбранные композиции. План покажет, сколько места они займут и когда к вам приедет декоратор. План можно скопировать и отправить Ульяне.</p>
+   <p>Укажите размер помещения и время начала праздника, расставьте выбранные композиции. План покажет, сколько места они займут и когда к вам приедет декоратор. Размеры и список композиций попадут в заявку.</p>
   </div>
   <div class="plan-in">
    <form class="plan-set" id="planSet" onsubmit="return false">
@@ -141,9 +141,9 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="tel:"],a[hre
      <input id="venuePhoto" type="file" accept="image/*">
      <label for="venuePhoto" class="drop-lbl">
       <svg><use href="#i-camera"/></svg>
-      <span><b>Выбрать фон плана</b><small id="photoName">Снимок комнаты или зала, где будут шары</small></span>
+      <span><b><span id="photoLabel">Выбрать фон плана</span></b><small id="photoName">Снимок комнаты или зала, где будут шары</small></span>
      </label>
-     <img id="photoPrev" alt="Фото площадки" hidden>
+     <button id="clearPhoto" type="button" hidden>Убрать фото</button><img id="photoPrev" alt="Фото площадки" hidden>
     </div>
     <div class="chosen">
      <p class="chosen-h">На плане <span id="cnt">0</span></p>
@@ -264,7 +264,7 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="tel:"],a[hre
    <details><summary>Во сколько приедет декоратор?</summary><p>Готовые фонтаны и наборы привозим собранными, на установку уходит 10–25 минут. Фотозоны и оформление зала собираем на месте, это от часа до двух. Время приезда считаем от начала праздника и согласуем с вами заранее.</p></details>
    <details><summary>Можно поменять цвета и надпись?</summary><p>Да. Почти в каждом наборе цвет шаров и надписи любые, цифры и фигуры подбираем под возраст и тему. Сумму пересчитаем сразу.</p></details>
    <details><summary>Успеете к сегодняшнему вечеру?</summary><p>Часто да, если нужные шары есть в студии. Позвоните Ульяне, она скажет, что успеем собрать. Перед 14 февраля, 8 марта, 1 сентября и Новым годом лучше бронировать заранее.</p></details>
-   <details><summary>Мы празднуем в кафе. Как быть с декоратором?</summary><p>Предупредите администратора, во сколько мы приедем и сколько займёт монтаж. Время возьмите из плана площадки, его можно отправить нам во ВКонтакте.</p></details>
+   <details><summary>Мы празднуем в кафе. Как быть с декоратором?</summary><p>Предупредите администратора, во сколько мы приедем и сколько займёт монтаж. Время возьмите из плана площадки, расчёт будет в заявке.</p></details>
    <details><summary>Шары на морозе выглядят сдутыми, это брак?</summary><p>Нет, это обычная реакция гелия на холод. В тепле шар снова расправится.</p></details>
   </div>
   <aside class="care">
@@ -284,10 +284,25 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="tel:"],a[hre
  <div class="wrap order-in">
   <div class="order-text">
    <h2>Заявка на шары</h2>
-   <p>Скопируйте план и отправьте его Ульяне во ВКонтакте. Фото площадки прикрепите в сообщении.</p>
-   <div class="sum ym-hide-content" id="sum"><p class="sum-empty">Композиции пока не выбраны. Можно описать идею в сообщении.</p></div>
+   <p id="manualHelp">Скопируйте план и отправьте его Ульяне во ВКонтакте. Фото площадки прикрепите в сообщении.</p>
+   <p id="formHelp" hidden>Оставьте телефон, Ульяна перезвонит, уточнит цвета и время. Выбранные композиции и план площадки уже в заявке.</p>
+   <div class="sum ym-hide-content" id="sum"><p class="sum-empty">Композиции пока не выбраны. Можно просто описать идею в комментарии.</p></div>
   </div>
-  <div class="form"><button class="btn wide" id="copyPlan">Скопировать план</button><p id="status" role="status"></p><a class="btn wide" href="https://vk.ru/im?sel=-208532951" target="_blank" rel="noopener">Написать ВКонтакте</a><a class="btn btn-ghost wide" href="tel:+79128719419">Позвонить Ульяне</a></div>
+  <div class="form" id="manualOrder"><button class="btn wide" id="copyPlan">Скопировать план</button><p id="copyStatus" role="status"></p><a class="btn wide" href="https://vk.ru/im?sel=-208532951" target="_blank" rel="noopener">Написать ВКонтакте</a><a class="btn btn-ghost wide" href="tel:+79128719419">Позвонить Ульяне</a></div>
+  <form hidden class="form ym-disable-keys ym-hide-content" id="form" novalidate>
+   <label class="fl"><span>Ваше имя</span><input name="name" autocomplete="name" required></label>
+   <label class="fl"><span>Телефон</span><input name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" required></label>
+   <div class="row2">
+    <label class="fl"><span>Дата праздника</span><input name="date" type="date" id="fdate"></label>
+    <label class="fl"><span>Начало</span><input name="time" type="time" id="ftime"></label>
+   </div>
+   <label class="fl"><span>Адрес или район</span><input name="addr" placeholder="Например, ЖК Берша или самовывоз"></label>
+   <label class="fl"><span>Кого поздравляем и что важно</span><textarea name="comment" rows="3" placeholder="Цвета, надписи, имя на шаре"></textarea></label>
+   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <label><input type="checkbox" name="consent"> Согласен на обработку данных для ответа на заявку согласно <a style="text-decoration:underline" href="privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a></label>
+   <button class="btn wide" type="submit">Отправить заявку</button>
+   <p class="status" id="status" role="status"></p>
+  </form>
  </div>
 </section>
 </main>
@@ -325,6 +340,6 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="tel:"],a[hre
 </svg>
 <script src="data.js?v=1"></script>
 <script src="gallery.js?v=1"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

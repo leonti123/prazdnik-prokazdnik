@@ -185,28 +185,30 @@ function readRoom(){
 ['#rw','#rl','#rh'].forEach(s=>$(s).addEventListener('input',readRoom));
 // date/time sync
 const tomorrow=new Date(Date.now()+864e5),iso=`${tomorrow.getFullYear()}-${pad(tomorrow.getMonth()+1)}-${pad(tomorrow.getDate())}`;
-$('#pdate').value=iso;
-$('#pdate').oninput=()=>{summary()};
-$('#ptime').oninput=()=>{sync()};
+$('#pdate').value=iso;$('#fdate').value=iso;$('#ftime').value=$('#ptime').value;
+$('#pdate').oninput=()=>{$('#fdate').value=$('#pdate').value;summary()};
+$('#ptime').oninput=()=>{$('#ftime').value=$('#ptime').value;sync()};
+$('#fdate').oninput=()=>{$('#pdate').value=$('#fdate').value;summary()};
+$('#ftime').oninput=()=>{$('#ptime').value=$('#ftime').value;sync()};
 // venue photo
 let photoName='';
-$('#venuePhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;photoName=f.name;
+$('#venuePhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;photoName=f.name;$('#clearPhoto').hidden=false;
  const url=URL.createObjectURL(f);$('#photoPrev').src=url;$('#photoPrev').hidden=false;$('#roomPhoto').style.backgroundImage=`url("${url}")`;
  $('#photoName').textContent=f.name+', фото лежит под планом';summary()};
 window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(drawRoom,120)});
-$('#toOrder').onclick=()=>{$('#order').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#copyPlan').focus({preventScroll:true}),600)};
+$('#toOrder').onclick=()=>{$('#order').scrollIntoView({behavior:'smooth'});setTimeout(()=>(form.hidden?$('#copyPlan'):$('#form [name=name]')).focus({preventScroll:true}),600)};
 
 const VN={flat:'квартира',cafe:'кафе или зал',office:'офис или магазин',school:'школа или сад'};
 function planText(){
  const r=calc();const parts=[`площадка: ${VN[st.venue]} ${num(st.W)}×${num(st.L)} м, потолок ${num(st.H)} м`];
  if(chosen.length){parts.push(`на полу ${num(r.floor)} м²`);if(r.ceil)parts.push(`под потолком ${num(r.ceil)} м²`);
   parts.push(r.mont?`декоратор в ${hm(r.arrive)}, монтаж ${r.mont} мин`:`курьер к ${hm(r.arrive)}`)}
- parts.push(photoName?`фото отправлю отдельно`:'фото площадки нет');
+ parts.push(photoName?($('#form').hidden?'фото отправлю отдельно':'фото площадки приложено'):'фото площадки нет');
  return parts.join(', ');
 }
 function summary(){
  const box=$('#sum');
- if(!chosen.length){box.innerHTML=`<p class="sum-empty">Композиции пока не выбраны. Можно описать идею в сообщении.</p><p>${esc(planText())}</p>`;return}
+ if(!chosen.length){box.innerHTML=`<p class="sum-empty">Композиции пока не выбраны. Можно описать идею своими словами.</p><p>${esc(planText())}</p>`;return}
  const total=chosen.reduce((a,c)=>a+byId[c.id].price,0);
  box.innerHTML=`<p class="sum-h">Выбрано на ${fmt(total)}</p><ul>${chosen.map(c=>`<li>${esc(byId[c.id].name)}, ${fmt(byId[c.id].price)}</li>`).join('')}</ul><p>${esc(planText())}</p>`;
 }
@@ -226,9 +228,64 @@ const top=$('.top'),burger=$('.burger');
 burger.onclick=()=>{const o=top.classList.toggle('open');burger.setAttribute('aria-expanded',o)};
 $$('.nav a').forEach(a=>a.addEventListener('click',()=>{top.classList.remove('open');burger.setAttribute('aria-expanded',false)}));
 
+
+$('#clearPhoto').onclick=()=>{
+ URL.revokeObjectURL($('#photoPrev').src);photoName='';$('#venuePhoto').value='';
+ $('#photoPrev').hidden=true;$('#roomPhoto').style.backgroundImage='';
+ $('#photoName').textContent='Снимок комнаты или зала, где будут шары';$('#clearPhoto').hidden=true;summary();
+};
+async function compress(file){
+ const image=await createImageBitmap(file);
+ const canvas=document.createElement('canvas'),scale=Math.min(1,1440/Math.max(image.width,image.height));
+ canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();
+ return canvas.toDataURL('image/jpeg',.78).split(',')[1];
+}
+const LEAD_URL="https://script.google.com/macros/s/AKfycbwvtDlr1ZKYV_mifBSigXV5Ry1XBbWnIdRB6Cq-_Y_W-mqymGfu74gdM7nhUozyVthQ/exec";
+
+const form=$('#form'),statusBox=$('#status'),send=$('#form button[type=submit]');
 $('#copyPlan').onclick=async()=>{
  const text=[$('#pdate').value,$('#ptime').value,$('#sum').innerText].join(' ');
- try{await navigator.clipboard.writeText(text);$('#status').textContent='План скопирован. Вставьте его в сообщение Ульяне.'}
+ try{await navigator.clipboard.writeText(text);$('#copyStatus').textContent='План скопирован. Вставьте его в сообщение Ульяне.'}
  catch{window.prompt('Скопируйте план',text)}
+};
+
+// Keep direct ordering available if VK cannot deliver messages.
+async function enableOrders(){
+ try {
+  const response=await fetch(LEAD_URL,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!response.ok||(await response.json()).ready!==true)return;
+  form.hidden=false;$('#manualOrder').hidden=true;$('#manualHelp').hidden=true;$('#formHelp').hidden=false;
+  $('#photoLabel').textContent='Приложить фото площадки';
+  summary();
+ } catch {}
+}
+enableOrders();
+form.onsubmit=async e=>{
+ e.preventDefault();if(form.hidden||send.disabled)return;
+ const {name,phone,comment,website,date,time,addr}=form.elements;
+ const digits=phone.value.replace(/\D/g,'');
+ const bad=(el,t)=>{statusBox.textContent=t;el.focus()};
+ if(!/\p{L}{2}/u.test(name.value))return bad(name,'Укажите имя, минимум две буквы.');
+ if(!/^(?:7|8)?\d{10}$/.test(digits)||!/^[+\d ()-]+$/.test(phone.value.trim()))return bad(phone,'Проверьте номер. Пример: +7 900 000-00-00');
+ if(website.value)return;
+ if(!form.elements.consent.checked)return bad(form.elements.consent,'Подтвердите согласие на обработку данных.');
+
+ const list=chosen.map(c=>`${byId[c.id].name} ${fmt(byId[c.id].price)}`).join('; ');
+ const when=[date.value&&date.value.split('-').reverse().join('.'),time.value].filter(Boolean).join(' ');
+ const details=['Сайт shary18.ru',list||'композиция не выбрана',when&&'праздник '+when,addr.value.trim()&&'адрес '+addr.value.trim(),planText()].filter(Boolean).join(', ').replace(/\s*\n\s*/g,' ');
+ const payload={name:name.value.trim(),phone:phone.value.trim(),website:'',site:location.hostname,details,comment:comment.value.trim().replace(/\s*\n\s*/g,'; ')};
+ if(payload.details.length+payload.comment.length>3600)return bad(comment,'Сократите комментарий или разделите заказ на две заявки.');
+ form.inert=true;send.disabled=true;statusBox.textContent='Отправляем…';
+ try{
+  if(photoName)payload.photo=await compress($('#venuePhoto').files[0]);
+  const r=await fetch(LEAD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),signal:AbortSignal.timeout(60000)});
+  if(!r.ok||!(await r.json()).ok)throw Error();
+  ym(115250723,'reachGoal','lead');
+  form.reset();$('#clearPhoto').onclick();$('#fdate').value=$('#pdate').value;$('#ftime').value=$('#ptime').value;
+  statusBox.textContent='Спасибо, заявка принята! Ульяна скоро свяжется с вами.';
+ }catch{
+  statusBox.innerHTML='Не получилось отправить заявку. Данные остались в форме. <a href="tel:+79128719419">Позвоните Ульяне</a> или <a href="https://vk.ru/im?sel=-208532951" target="_blank" rel="noopener">напишите во ВКонтакте</a>.';
+ }finally{form.inert=false;send.disabled=false}
 };
 })();
