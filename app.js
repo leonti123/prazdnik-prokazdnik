@@ -185,11 +185,9 @@ function readRoom(){
 ['#rw','#rl','#rh'].forEach(s=>$(s).addEventListener('input',readRoom));
 // date/time sync
 const tomorrow=new Date(Date.now()+864e5),iso=`${tomorrow.getFullYear()}-${pad(tomorrow.getMonth()+1)}-${pad(tomorrow.getDate())}`;
-$('#pdate').value=iso;$('#fdate').value=iso;$('#ftime').value=$('#ptime').value;
-$('#pdate').oninput=()=>{$('#fdate').value=$('#pdate').value;summary()};
-$('#ptime').oninput=()=>{$('#ftime').value=$('#ptime').value;sync()};
-$('#fdate').oninput=()=>{$('#pdate').value=$('#fdate').value;summary()};
-$('#ftime').oninput=()=>{$('#ptime').value=$('#ftime').value;sync()};
+$('#pdate').value=iso;
+$('#pdate').oninput=()=>{summary()};
+$('#ptime').oninput=()=>{sync()};
 // venue photo
 let photoName='';
 $('#venuePhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;photoName=f.name;
